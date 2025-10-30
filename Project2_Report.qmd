@@ -1,0 +1,404 @@
+---
+title: "DSC 385 - Project 2 Report"
+format: html
+---
+
+## Name and EID
+
+Juan Linares Velasquez
+EID: jgl2483
+
+### Setup
+
+Read in the data with `read_csv()` and store the data as an R object named `dataset`. Check the data to make sure all of the expected observations and variables are there.
+
+
+```{r}
+#| warning: false
+#Load the tidyverse, broom and ggplot2 libraries
+library(tidyverse)
+library(broom)
+library(ggplot2)
+#Read in the data and store it in dataset
+dataset <- read_csv("maacs.csv")
+
+
+```
+
+## Part 1
+
+We will first consider the relationship between FEV1 and age. In general, it is expected that as children get older (and hence, larger in size), their FEV1 values should get higher. Verify this by fitting a linear regression model with FEV1 as the outcome and age as a predictor.
+
+How much does FEV1 change for a 1-year increase in the child's age? (Write your answer below the code block.)
+
+```{r}
+#| warning: false
+#Remove the observations in the dataset that have NA as a value in FEV1 or age
+dataset_clean <- dataset |> drop_na(fev1) |> drop_na(age)
+#Make a linear regression model using age as predictor and FEV1 as outcome
+fit_p1 <- lm(fev1 ~ age, data=dataset)
+#Show the summary of the linear regression to check parameters
+summary(fit_p1)
+
+
+```
+<span style='color: red;'>RESPONSE:</span>
+
+Since the coefficient for the age predictor is 0.171, FEV1 changes by 0.171 for every one year increase in child's age according to the linear regression model.
+
+
+## Part 2
+
+Make a scatterplot of FEV1 on the y-axis and age on the x-axis. Overlay the fitted regression line using the fitted model from Part 1.
+
+How would you characterize the fit of the regression line to the data? Is there anything unexpected in the plot?
+
+```{r}
+
+#Add the fitted values from the regression to the dataset
+dataset_clean$fitted <- fitted(fit_p1)
+#Make a plot of the observed data points for fev1 and age, and the regression line
+#Add labels and a legend
+dataset_clean |> 
+  ggplot(aes(x=age,y=fev1))+
+  geom_point(aes(color="Data Points"))+
+  geom_line(aes(y=fitted,color="Regression Line"),linewidth=1)+
+  scale_color_manual(name="Legend", values=c("Data Points"="black","Regression Line"="red"))+
+  xlab("Age")+ylab("FEV1")+
+  labs(title="Scatterplot of FEV1 vs Age")+
+  theme_minimal()
+  
+  
+
+```
+<span style='color: red;'>RESPONSE:</span>
+
+I think the linear regression fits the data well. The data points fall equally on both sides of the regression line, as age increases the residuals are more spread apart. The plot is not unexpected since FEV1 is the amount or air a person can forcefully exhale in 1 second, and we know that the size of lungs increases as age increases. There is going to be a limit however since the size of lungs does not increase forever. The residuals increase as age increases, but it is to be expected since people do not grow at the same rate.
+
+
+
+## Part 3
+
+Make a scatterplot of the fitted values (x-axis) from the regression model and the residuals (y-axis). 
+
+1. Describe the pattern of the residuals in this plot.
+
+2. Recall the assumptions required for making inference from a linear model. Do any of those assumptions appear to be violated?
+
+
+```{r}
+#Make a scatterplot of the residuals vs the fitted values using the augment function
+#Add labels and show the zero line
+fit_p1 |> 
+  augment(dataset_clean) |>
+  ggplot(aes(.fitted, .resid)) +
+  labs(title="Residuals vs fitted values")+
+  xlab("Fitted Values")+ylab("Residuals")+
+  geom_point(size=3)+
+  geom_hline(yintercept=0, color="red")
+  
+
+```
+<span style='color: red;'>RESPONSE:</span>
+
+The residuals are equally distributed on both sides of the zero line. As the fitted values increase the residuals increase in magnitude, but they are evenly distributed on the positive and negative side.
+Most of the assumptions are not violated. According to the plots, the linear model is approximately  correct; the errors seem to have a normal distribution centered at zero; however it seems that the errors increase as the fitted values increase, in other words, the magnitude of the errors depends on the predictor.
+
+
+## Part 4
+
+In previous studies, males have tended to have higher FEV1 values than females. Fit a linear regression model with FEV1 as the outcome and gender as the predictor. **Using the results of the model fit**, answer the following questions:
+
+1. On average in this dataset, which gender has higher FEV1 values?
+
+2. On average in this dataset, what is the difference in FEV1 values between males and females?
+
+NOTE: For both of these questions, you are **not** being asked to make a statistical inference. 
+
+```{r}
+#Make a linear regression model using gender as predictor and fev1 as outcome
+fit_p4 <- lm(fev1 ~ gender, data=dataset_clean)
+#Show summary to check parameters
+summary(fit_p4)
+#Add the FEV1 fitted values using gender as predictor to the dataset
+dataset_clean$fitted_p4 <- fitted(fit_p4)
+
+
+```
+<span style='color: red;'>RESPONSE:</span>
+
+In this dataset, given the negative coefficient of the gender predictor(-0.2492 for male), females have a higher FEV1 value than males on average.
+
+In this dataset, the difference in FEV1 values between males and females is -0.249164. This makes sense since the regression will assign 1 for male and 0 for female when multiplying the coefficient of the gender predictor to find the value using the regression model.
+
+
+## Part 5
+
+Now fit a linear regression model with FEV1 as the outcome and gender *and* age as predictors. Using the results of the model fit, answer the following questions:
+
+
+1. On average in this dataset, which gender has higher FEV1 values when age is held constant?
+
+2. On average in this dataset, what is the difference in FEV1 values between males and females, when age is held constant?
+
+```{r}
+#Make a linear regression using gender and age as predictors and fev1 as outcome
+fit_p5 <- lm(fev1 ~ gender + age, data=dataset_clean)
+#Show summary to inspect parameters
+summary(fit_p5)
+#Add the fev1 fitted values using gender and age as predictors to the dataset
+dataset_clean$fitted_p5 <- fitted(fit_p5)
+
+
+```
+<span style='color: red;'>RESPONSE:</span>
+
+In this dataset, when age is constant, males have a higher FEV1 value than females. This is know by looking at the coefficient in the regression model. The coefficient for gendermale is 0.07178, which means that if age is held constant males would have 0.07178 higher FEV1 than females.
+
+In this data set the difference in FEV1 values between males and females is 0.07178 when age is held constant, as explained above.
+
+
+## Part 6
+
+We will now move to looking at the eNO variable. 
+
+1. Make a scatterplot of eNO (y-axis) and age (x-axis). Briefly describe the relationship between eNO and age.
+
+```{r}
+#| warning: false
+#Make a dataset that removes the NA values from eNO and age columns
+dataset_clean_eno<- dataset |> drop_na(eNO) |> drop_na(age)
+#PLot the eNO and age values in a scatterplot, add labels and title
+dataset_clean_eno |> 
+  ggplot(aes(x=age,y=eNO))+
+  geom_point(color="black")+
+  labs(title="Scatterplot of eNO vs Age", x="Age", y="eNO")+
+  theme_minimal()
+
+```
+<span style='color: red;'>RESPONSE:</span>
+
+The distribution of eNO with respect to age seems to be approximately uniform. There is no positive o negative relationship (correlation) between eNo and age, it is neutral.
+
+2. Fit a linear model with eNO as the outcome and age as the predictor variable. Overlay the fitted regression line on the scatterplot of eNO and age. How would you characterize the quality of the fit of this model? Do any of the linear regression model assumptions appear to be violated?
+
+
+```{r}
+#| warning: false
+#Make a linear regression model with age as predictor and eNO as outcome
+fit_p6 <- lm(eNO ~ age, data=dataset_clean_eno)
+#Show the summary of the linear regression to check parameters
+summary(fit_p6)
+#Make a plot of the observed data points for eNO and age, and the regression line
+#Add labels and a legend
+dataset_clean_eno$fitted_p6 <- fitted(fit_p6)
+dataset_clean_eno |> 
+  ggplot(aes(x=age,y=eNO))+
+  geom_point(aes(color="Data Points"))+
+  geom_line(aes(y=fitted_p6,color="Regression Line"),size=1)+
+  scale_color_manual(name="Legend", values=c("Data Points"="black","Regression Line"="red"))+
+  xlab("Age")+ylab("eNO")+
+  labs(title="Scatterplot of eNO vs Age")+
+  theme_minimal()
+
+```
+<span style='color: red;'>RESPONSE:</span>
+
+I do not think the linear regression is fitting the model well. The data points under the regression line are more concentrated, while the data points above the regression line are more spread apart. The linear regression assumptions are violated. The residuals are independent of each other, and independent of the predictor, however, just by looking at the graph, the residuals do not have a normal distribution
+
+
+## Part 7
+
+
+Make a histogram of the standardized residuals for the fitted model of eNO and age. Use a few different `bin` choices in the `geom_histogram()` function to see how the histogram changes. How would you characterize the shape of the histogram here? Do any of the linear regression model assumptions appear to be violated?
+
+```{r}
+#Make a historam of the standardized residuals using the augment function
+fit_p6 |>
+  augment(dataset_clean_eno) |>
+  ggplot(aes(x=.std.resid))+
+  #Use ten bins
+  geom_histogram(bins=10)+
+  labs(title="Histogram of standardized residuals", x="Standardized residuals",y="Count")
+  
+
+```
+
+<span style='color: red;'>RESPONSE:</span>
+
+With more than 6 bins in the histogram we can clearly see that the distribution of the standardized residuals is skewed to the right. The assumptions are violated because the residuals do not have a normal distribution.
+
+## Part 8
+
+Create a new dataset that replaces eNO with the log of eNO (using the `log()` function). Store this new dataset in an object called `dataset2`.
+
+Using `dataset2`, fit a new linear regression model with the (now log-transformed) eNO variable as the response and age as the predictor.
+
+1. Make a plot of the residuals vs. fitted values for this new model (residuals on the y-axis, fitted values on the x-axis). 
+
+2. Also make a histogram of the standardized residuals from this new model.
+
+How would you characterize the fit of this model versus the fit of the previous model that did not use the log-transformed eNO variable? Which model is preferable, based on the diagnostic plots you have seen?
+
+```{r}
+#New dataset with log transformation of eNO instead of eNO
+dataset2 = dataset_clean_eno |> mutate(eNO=log(eNO))
+#Make a linear regression model with age as predictor and eNO as outcome
+fit_p8 <- lm(eNO ~ age, data=dataset2)
+#Show the summary of the linear regression to check parameters
+summary(fit_p8)
+#Add the predicted values to the dataset
+dataset2$fitted_p8 <- fitted(fit_p8)
+#Augment the dataset according to the linear model
+#Plot the residuals from the regression model
+#Add labels and title
+fit_p8 |>
+  augment(dataset2)|>
+  ggplot(aes(.fitted,.resid))+
+  geom_point(size=2)+
+  geom_hline(yintercept=0, color="red",size=1)+
+  labs(title="Residuals vs fitted values of linear regression", x="Fitted Values",y="Residuals")
+#Augment the dataset according to the linear model
+#Make histogram of the standardized residuals
+#Add labels and title
+fit_p8 |>
+  augment(dataset2) |>
+  ggplot(aes(x=.std.resid))+
+  geom_histogram(bins=12)+
+  labs(title="Histogram of standardized residuals",x="Standardized residuals",y="Count")+
+  geom_rug()
+
+
+
+```
+<span style='color: red;'>RESPONSE:</span>
+
+This model, using the log transformed eNO, has a better fit than the previous model. In this model the residuals are evenly distributed on the positive and negative side, the histogram of the standardized residuals has an approximate normal distribution centered at zero, the residuals are independent of each other and of the predictor. Based on the plots for both models, the model using the log transformed eNO is preferred due to complying with the assumptions for linear regression.
+
+## Part 9
+
+Create a new dataset that takes the original `dataset` object and transforms the `mouse` variable by taking the log transformation of `mouse`. Store this new dataset in an R object named `dataset3`.
+
+For this part we will focus on the outcome `cough_days`. Based on what we know of allergic disease, children should only have a response to mouse allergen if they are in fact allergic to mouse allergen. Let's examine this hypothesis as follows:
+
+1. Create a new dataset called `dataset3yes` that contains only those individuals in `dataset3` who have `mouse_allergic == "yes"`. Using `dataset3yes`, fit a linear model with `cough_days` as the outcome and `mouse` as the predictor.
+
+2. Create a new dataset called `dataset3no` that contains only those individuals in `dataset3` who have `mouse_allergic == "no"`. Using `dataset3no`, fit a linear model with `cough_days` as the outcome and `mouse` as the predictor.
+
+For each analysis, describe what is the relationship between mouse allergen and days with coughing or wheezing (`cough_days`). Interpret the coefficient for `mouse` in each of the models.
+
+```{r}
+#Make a new dataset dropping NA values from mouse and
+#applying a log transformation of mouse
+dataset3= dataset |> drop_na(mouse) |> mutate(mouse=log(mouse))
+#Filter the observations for allergic participants
+dataset3yes= dataset3 |> filter(mouse_allergic=="yes")
+#Make a linear regression model with mouse as predictor and cough_days as outcome
+fit_p9_yes= lm(cough_days ~ mouse, data=dataset3yes)
+#Show summary of linear regression to check parameters
+summary(fit_p9_yes)
+#Make a dataset filtering only non allergic participants
+dataset3no= dataset3 |> filter(mouse_allergic=="no")
+#Make a linear regression model with mouse as predictor and cough_days as outcome
+fit_p9_no= lm(cough_days ~ mouse, data=dataset3no)
+#Show summary to check parameters
+summary(fit_p9_no)
+
+
+```
+<span style='color: red;'>RESPONSE:</span>
+
+For the children who are allergic to the mouse allergen, the relationship between mouse allergen and days with coughing is negative as noted by the value of the coefficient for the mouse predictor of -0.5084. This means that as the level of mouse allergen  increases, the number of days with cough decreases.
+
+For the children who are non-allergic to the mouse allergen, the relationship between mouse allergen and days with coughing is positive as noted by the coefficient for the mouse predictor of 0.5328. This means that as the level of the mouse allergen increases, the number of days with cough increases.
+
+## Part 10
+
+Make a scatterplot of `cough_days` (y-axis) and `mouse` (x-axis), with a separate panel for those who are not mouse allergic and those who are mouse allergic (you can use `facet_wrap()` for this) using `dataset3`. In each plot, overlay the linear regression line fit using `geom_smooth(method = "lm")`.
+
+Are the relationships shown in the plots what you would have expected to see given what we know about allergic disease? 
+
+```{r}
+#Make a scatterplot of cough days vs mouse allergen, separately for allergic and non allergic
+#Use facewrap to have two subplots based on allergic response
+ggplot(dataset3, aes(x = mouse, y = cough_days)) +
+  geom_point(color="black",size=1) +
+  geom_smooth(method = "lm")+
+  facet_wrap(~ mouse_allergic,labeller = as_labeller(c("no" = "Non-allergic", "yes" = "Allergic"))) +  
+  theme_minimal()+
+  labs(title="Scatterplot of cough days vs level of mouse allergen")+
+  labs(x="Mouse allergen level",y="Number of cough days")
+
+```
+<span style='color: red;'>RESPONSE:</span>
+
+No, this is not what we expected to see. Given what we know about allergic diseases, we would have expected the relationship between mouse allergen level and number of cough days for allergic children to be positive. We also would have expected no relationship between mouse allergen levels and number of cough days for non-allergic children. However what we see is a positive relationship for non-allergic children, and a negative relationship for allergic children.
+
+
+## Part 11
+
+Using the `dataset3` object, fit a linear regression model with FEV1 as the outcome and age, gender, PM2.5, NO2, mouse allergen, and mouse allergic status as the predictors in the model. Compute 95% confidence intervals for each of the coefficients in the model.
+
+If we were going to collect data on a much larger sample of children, which of the three indoor pollutants---PM2.5, NO2, or mouse allergen---would most likely have a relationship similar to the one that we observe in this dataset?
+
+```{r}
+#Make a new dataset dropping NA values from FEV1, age, gender, pm25, no2,
+#mouse and mouse-allergic
+dataset3=dataset3 |> drop_na(fev1) |> drop_na(age) |> drop_na(gender) |>
+  drop_na(pm25) |> drop_na(no2) |> drop_na(mouse) |> drop_na(mouse_allergic)
+#Make a linear regression model using age, gender, pm25, no2, mouse, 
+#mouse allergic as predictors and fev1 as outcome
+fit_p11 = lm(fev1 ~ age + gender + pm25 + no2 + mouse + mouse_allergic, data=dataset3)
+#Show summary of linear regression to check parameters 
+summary(fit_p11)
+#Show confidence interval 95%
+confint(fit_p11)
+```
+<span style='color: red;'>RESPONSE:</span>
+
+If we were to collect data on a much larger sample, from the three indoor pollutants, the most likely to have a relationship similar to the one observed in the dataset would be no2. This is due to the values from the confidence intervals. For PM2.5 and mouse allergen the confidence interval includes the zero, which tells us that their effect may not be significant; whereas for no2 the confidence interval does not include the zero, meaning its effect is significant. On top of that, the confidence interval for no2 is smaller compared to the other two predictors meaning less uncertainty. To confirm this we can also compare the p-values from the summary of the linear regression model. We see that no2 has a p-value of 0.0146 which is statistically significant. On the other hand, PM2.5 and mouse allergen are not statistically significant based on their p-values of 0.5510 and 0.2532 respectively. 
+
+## Part 12
+
+Make a scatterplot of the residuals versus the fitted values from this model. Describe what you see in the residuals and if there are any violations of the linear regression model assumptions evident in the plot.
+
+```{r}
+#Make a scatterplot of the residuals vs fitted values
+#Add labels and title
+fit_p11 |>
+  augment(dataset3)|>
+  ggplot(aes(.fitted,.resid))+
+  geom_point(size=2)+
+  geom_hline(yintercept=0, color="red",size=1)+
+  labs(title="Residuals vs fitted values of linear regression", x="Fitted Values",y="Residuals")
+
+```
+<span style='color: red;'>RESPONSE:</span>
+
+In the plot of residuals vs fitted values we see that the residuals are evenly distributed below and above the zero line.There are no evident violations of the assumptions for the linear regression. The residuals seem to have a normal distribution centered at zero, and they seem to be independent of each other. The only possible violation of the assumptions would be that as the fitted values increase, the residuals increase in magnitude, so there could be a dependence of the residuals on the predictors, but that is hard to determine from just this plot.
+
+## Part 13
+
+Identify the observations with the two largest residuals in absolute value. How would you describe these two children and why do you think they have such large residuals from the model?
+
+
+```{r}
+#Make a dataset that adds the residuals and arranges them in descending order
+dataset_p13= fit_p11 |> augment(dataset3) |> arrange(desc(abs(.resid)))
+#Show the first two observations
+dataset_p13[1:2,]
+
+
+```
+<span style='color: red;'>RESPONSE:</span>
+
+Both children are at the maximum age for this study, one is male and the other female, and have values that are out of the ordinary compared to the other participants in the study. The male child has a FEV1 of 5.00 which is an extreme, in fact it is the largest of all FEV1 values in the study. Even though his NO2 value is large compared to the NO2 of other participants, the linear regression predicts a lesser FEV1 value and that is why his residual is large and positive. The female child has a low FEV1 value compared to the FEV1 values of the sample, while her other measurements used for the regression are about average compared to the whole sample. The linear regression predicts a higher value for her FEV1 and that is why her residual is large but negative.
+
+
+## Part 14
+
+Suppose you had the ability to improve the fit of the model by collecting data on a new variable. What data would you most like to collect to improve this model? Why?
+
+<span style='color: red;'>RESPONSE:</span>
+
+Since FEV1 is being used as a measure of lung function and health, and without any knowledge of any other pollutants that could affect the response of the participants, I think collecting the weight and height of the participants would be appropriate. Since the FEV1 depends on the size of the lungs, and the size of the lungs depends usually on the size of the person, I think rather than age a better predictor would be weight and height. 
